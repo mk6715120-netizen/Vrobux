@@ -4,5 +4,6 @@ Mobile-first 3D Roblox-style multi-game platform, 3D Avatar Shop, AI Game Create
 
 ## Download Android APK
 
-- Open the **[`apk/`](./apk)** folder above and click **[`BloxCraft-Mobile.apk`](./apk/BloxCraft-Mobile.apk?raw=true)** to download the Android installer directly.
-- Or check the **Actions** / **Releases (`latest-apk`)** tab after pushing to `main`.
+1. Make sure **GitHub Actions** has finished running (**Actions** tab → **Build Android APK** is green ✅).
+   - *First-time setup:* In your repo on GitHub, open **Settings → Actions → General → Workflow permissions**, select **Read and write permissions**, and click **Save**.
+2. Once the workflow finishes, open the **[`apk`](./apk)** folder above (or the **Releases** sidebar on the right) to download **`BloxCraft-Mobile.apk`**.

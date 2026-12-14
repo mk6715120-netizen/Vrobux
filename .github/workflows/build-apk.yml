@@ -18,6 +18,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: true
 
       - name: Setup Node.js
@@ -38,7 +39,7 @@ jobs:
         run: |
           mkdir -p "$ANDROID_HOME/licenses"
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0" || sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" || true
+          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0" || true
 
       - name: Install npm dependencies
         run: npm install --legacy-peer-deps --no-audit --no-fund
@@ -49,6 +50,8 @@ jobs:
         run: npm run build
 
       - name: Generate and sync Capacitor Android project
+        env:
+          CI: 'true'
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
@@ -59,24 +62,14 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Package APK output
         run: |
           mkdir -p apk-output apk
           cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/BloxCraft-Mobile.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk apk/BloxCraft-Mobile.apk
-
-      - name: Commit BloxCraft-Mobile.apk into apk folder
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f apk/BloxCraft-Mobile.apk
-          if ! git diff --cached --quiet; then
-            git commit -m "Build apk/BloxCraft-Mobile.apk [skip ci]"
-            git push origin "HEAD:${GITHUB_REF_NAME}" || (git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}")
-          fi
+          printf '# BloxCraft Mobile APK\n\n- **[Download BloxCraft-Mobile.apk](./BloxCraft-Mobile.apk?raw=true)**\n- **[Releases Page](https://github.com/%s/releases/tag/latest-apk)**\n' "${{ github.repository }}" > apk/README.md
 
       - name: Upload BloxCraft-Mobile.apk artifact
         uses: actions/upload-artifact@v4
@@ -95,3 +88,18 @@ jobs:
           body: Automatically built Android APK from commit ${{ github.sha }}.
           files: apk-output/BloxCraft-Mobile.apk
           prerelease: true
+
+      - name: Commit BloxCraft-Mobile.apk into apk folder
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "${GITHUB_REF_NAME}"
+          git add -f apk/BloxCraft-Mobile.apk apk/README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Build apk/BloxCraft-Mobile.apk [skip ci]"
+            if ! git push origin "${GITHUB_REF_NAME}"; then
+              git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+              git push origin "${GITHUB_REF_NAME}"
+            fi
+          fi

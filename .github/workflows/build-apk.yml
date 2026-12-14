@@ -36,11 +36,12 @@ jobs:
 
       - name: Install Android SDK platform and accept licenses
         run: |
+          mkdir -p "$ANDROID_HOME/licenses"
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0" || sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" || true
 
       - name: Install npm dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --legacy-peer-deps --no-audit --no-fund
 
       - name: Build web bundle
         env:
@@ -62,20 +63,19 @@ jobs:
 
       - name: Package APK output
         run: |
-          mkdir -p apk-output
+          mkdir -p apk-output apk
           cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/BloxCraft-Mobile.apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk ./BloxCraft-Mobile.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk/BloxCraft-Mobile.apk
 
-      - name: Commit BloxCraft-Mobile.apk to repository root
+      - name: Commit BloxCraft-Mobile.apk into apk folder
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f BloxCraft-Mobile.apk
+          git add -f apk/BloxCraft-Mobile.apk
           if ! git diff --cached --quiet; then
-            git commit -m "Build BloxCraft-Mobile.apk [skip ci]"
-            git pull --rebase origin "${GITHUB_REF_NAME}" || true
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            git commit -m "Build apk/BloxCraft-Mobile.apk [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}" || (git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}")
           fi
 
       - name: Upload BloxCraft-Mobile.apk artifact

@@ -1,0 +1,6 @@
+{
+  "name": "BloxCraft Mobile",
+  "description": "Mobile-first 3D Roblox-style multi-game platform, 3D avatar shop, AI game studio, and online multiplayer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

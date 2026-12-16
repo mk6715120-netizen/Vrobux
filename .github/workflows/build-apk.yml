@@ -69,7 +69,6 @@ jobs:
           mkdir -p apk-output apk
           cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/BloxCraft-Mobile.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk apk/BloxCraft-Mobile.apk
-          printf '# BloxCraft Mobile APK\n\n- **[Download BloxCraft-Mobile.apk](./BloxCraft-Mobile.apk?raw=true)**\n- **[Releases Page](https://github.com/%s/releases/tag/latest-apk)**\n' "${{ github.repository }}" > apk/README.md
 
       - name: Upload BloxCraft-Mobile.apk artifact
         uses: actions/upload-artifact@v4
@@ -94,12 +93,13 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B "${GITHUB_REF_NAME}"
-          git add -f apk/BloxCraft-Mobile.apk apk/README.md
+          git checkout -B "${{ github.ref_name }}"
+          git rm -f --ignore-unmatch apk/.gitkeep apk/README.md
+          git add -f apk/BloxCraft-Mobile.apk
           if ! git diff --cached --quiet; then
-            git commit -m "Build apk/BloxCraft-Mobile.apk [skip ci]"
-            if ! git push origin "${GITHUB_REF_NAME}"; then
-              git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
-              git push origin "${GITHUB_REF_NAME}"
+            git commit -m "Update apk/BloxCraft-Mobile.apk (${GITHUB_SHA::7}) [skip ci]"
+            if ! git push origin "HEAD:${{ github.ref_name }}"; then
+              git pull --rebase --autostash origin "${{ github.ref_name }}" || true
+              git push origin "HEAD:${{ github.ref_name }}"
             fi
           fi
